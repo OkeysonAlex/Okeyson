@@ -1,0 +1,142 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Admin {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  reviewedApplications Application[]
+  payments             FeePayment[]
+  itemsIssued          ItemIssued[]
+}
+
+model SchoolClass {
+  id         String  @id @default(cuid())
+  name       String  @unique
+  /// smallest currency unit
+  feePerTerm Int
+  active     Boolean @default(true)
+
+  applications Application[]
+  students     Student[]
+}
+
+model ItemType {
+  id     String  @id @default(cuid())
+  name   String  @unique
+  active Boolean @default(true)
+
+  issued ItemIssued[]
+}
+
+model Setting {
+  key   String @id
+  value String
+}
+
+model Application {
+  id                 String    @id @default(cuid())
+  reference          String    @unique
+  /// PENDING | APPROVED | REJECTED
+  status             String    @default("PENDING")
+  firstName          String
+  lastName           String
+  otherNames         String?
+  dateOfBirth        DateTime
+  gender             String
+  requestedClassId   String
+  requestedClass     SchoolClass @relation(fields: [requestedClassId], references: [id])
+  birthCertificateId String
+  allergies          String?
+  conditions         String?
+  medications        String?
+  doctorName         String?
+  doctorPhone        String?
+  rejectionReason    String?
+  reviewedById       String?
+  reviewedBy         Admin?    @relation(fields: [reviewedById], references: [id])
+  reviewedAt         DateTime?
+  createdAt          DateTime  @default(now())
+
+  contacts EmergencyContact[]
+  student  Student?
+}
+
+model EmergencyContact {
+  id            String       @id @default(cuid())
+  name          String
+  relationship  String
+  phone         String
+  email         String?
+  applicationId String?
+  application   Application? @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  studentId     String?
+  student       Student?     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+}
+
+model Student {
+  id                 String      @id @default(cuid())
+  admissionNumber    String      @unique
+  firstName          String
+  lastName           String
+  otherNames         String?
+  dateOfBirth        DateTime
+  gender             String
+  classId            String
+  class              SchoolClass @relation(fields: [classId], references: [id])
+  birthCertificateId String
+  allergies          String?
+  conditions         String?
+  medications        String?
+  doctorName         String?
+  doctorPhone        String?
+  applicationId      String      @unique
+  application        Application @relation(fields: [applicationId], references: [id])
+  enrolledAt         DateTime    @default(now())
+
+  contacts EmergencyContact[]
+  payments FeePayment[]
+  items    ItemIssued[]
+}
+
+model FeePayment {
+  id            String    @id @default(cuid())
+  studentId     String
+  student       Student   @relation(fields: [studentId], references: [id])
+  term          String
+  amount        Int
+  datePaid      DateTime
+  receiptNumber String
+  note          String?
+  recordedById  String
+  recordedBy    Admin     @relation(fields: [recordedById], references: [id])
+  voidedAt      DateTime?
+  voidReason    String?
+  createdAt     DateTime  @default(now())
+}
+
+model ItemIssued {
+  id           String    @id @default(cuid())
+  studentId    String
+  student      Student   @relation(fields: [studentId], references: [id])
+  itemTypeId   String
+  itemType     ItemType  @relation(fields: [itemTypeId], references: [id])
+  quantity     Int
+  dateGiven    DateTime
+  note         String?
+  recordedById String
+  recordedBy   Admin     @relation(fields: [recordedById], references: [id])
+  voidedAt     DateTime?
+  voidReason   String?
+  createdAt    DateTime  @default(now())
+}
