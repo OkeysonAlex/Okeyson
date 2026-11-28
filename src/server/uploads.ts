@@ -15,7 +15,7 @@ const CONTENT_TYPES: Record<FileKind, string> = {
 const ID_PATTERN = /^[0-9a-f-]{36}\.(pdf|jpg|png)$/;
 
 function uploadDir() {
-  return resolve(process.env.UPLOAD_DIR ?? "storage/uploads");
+  return resolve(/*turbopackIgnore: true*/ process.env.UPLOAD_DIR ?? "storage/uploads");
 }
 
 const startsWith = (bytes: Uint8Array, sig: number[]) => sig.every((b, i) => bytes[i] === b);
