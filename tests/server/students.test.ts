@@ -42,3 +42,19 @@ test("updateStudent replaces contacts with the new set", async () => {
   expect(after?.allergies).toBeNull();
   expect(after?.contacts.map((c) => c.name).sort()).toEqual(["Aunty Ify", "Chidi Obi"]);
 });
+
+test("dashboard counts pending applications, students and unpaid students", async () => {
+  const { getDashboardCounts } = await import("@/server/students");
+  const { recordPayment } = await import("@/server/ledger");
+  const { createApplication } = await import("@/server/applications");
+  const { applicationInput } = await import("../fixtures/factories");
+  const paid = await enrolledStudent({ firstName: "Ada", feePerTerm: 5000 });
+  await enrolledStudent({ firstName: "Musa" });
+  await createApplication(applicationInput(paid.cls.id), "c.pdf");
+  await recordPayment(
+    paid.studentId,
+    { term: "2026/2027 First Term", amount: 1000, datePaid: new Date(), receiptNumber: "R" },
+    paid.admin.id,
+  );
+  expect(await getDashboardCounts()).toEqual({ pendingApplications: 1, students: 2, unpaidThisTerm: 1 });
+});

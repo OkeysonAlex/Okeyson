@@ -77,3 +77,15 @@ export async function updateStudent(id: string, input: StudentUpdateInput): Prom
     }),
   ]);
 }
+
+export async function getDashboardCounts(): Promise<{ pendingApplications: number; students: number; unpaidThisTerm: number }> {
+  const [pendingApplications, students] = await Promise.all([
+    prisma.application.count({ where: { status: "PENDING" } }),
+    listStudents({}),
+  ]);
+  return {
+    pendingApplications,
+    students: students.length,
+    unpaidThisTerm: students.filter((s) => s.fee.status === "UNPAID").length,
+  };
+}
