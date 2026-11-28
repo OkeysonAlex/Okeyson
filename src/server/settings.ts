@@ -1,5 +1,5 @@
 import { prisma } from "./db";
-import { uniqueOr } from "./errors";
+import { notFoundAs, uniqueOr } from "./errors";
 
 export type Settings = { currentTerm: string; currency: string };
 
@@ -37,7 +37,7 @@ export function createClass(input: { name: string; feePerTerm: number }) {
 
 export function updateClass(id: string, input: { name: string; feePerTerm: number; active: boolean }) {
   return uniqueOr("A class with that name already exists", () =>
-    prisma.schoolClass.update({ where: { id }, data: input }),
+    notFoundAs("Class not found", () => prisma.schoolClass.update({ where: { id }, data: input })),
   );
 }
 
@@ -54,6 +54,6 @@ export function createItemType(input: { name: string }) {
 
 export function updateItemType(id: string, input: { name: string; active: boolean }) {
   return uniqueOr("An item with that name already exists", () =>
-    prisma.itemType.update({ where: { id }, data: input }),
+    notFoundAs("Item not found", () => prisma.itemType.update({ where: { id }, data: input })),
   );
 }

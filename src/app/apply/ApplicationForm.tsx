@@ -1,29 +1,32 @@
 "use client";
 
-import { type FormEvent, startTransition, useActionState, useState } from "react";
+import { useState } from "react";
 import { Alert, Button, Card, Field, inputClass } from "@/components/ui";
-import { type ApplyState, submitApplication } from "./actions";
+import { useFormAction } from "@/components/useFormAction";
+import { submitApplication } from "./actions";
 
 type ClassOption = { id: string; name: string };
 
 const MAX_CONTACTS = 5;
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
+const ALLOWED_TYPES = ["application/pdf", "image/jpeg", "image/png"];
+
+/** Checked in the browser so a large file is caught before it is uploaded. */
+function checkFile(fd: FormData): Record<string, string> | null {
+  const file = fd.get("birthCertificate");
+  if (!(file instanceof File) || file.size === 0) return null; // the server reports a missing file
+  if (file.size > MAX_FILE_BYTES) return { birthCertificate: "File must be 5 MB or smaller" };
+  if (file.type && !ALLOWED_TYPES.includes(file.type)) return { birthCertificate: "File must be a PDF, JPG or PNG" };
+  return null;
+}
 let nextKey = 1;
 
 export function ApplicationForm({ classes }: { classes: ClassOption[] }) {
-  const [state, formAction, pending] = useActionState<ApplyState, FormData>(submitApplication, {});
+  const { state, onSubmit, pending, errors } = useFormAction(submitApplication, {}, { resetOnSuccess: false, beforeSubmit: checkFile });
   const [contactKeys, setContactKeys] = useState<number[]>([0]);
   const [noMedical, setNoMedical] = useState(false);
-  const errors = state.errors ?? {};
   const err = (name: string) => errors[name];
   const invalid = (name: string) => (errors[name] ? true : undefined);
-
-  // Submitting through onSubmit (rather than <form action>) stops React from
-  // resetting the form, so nothing typed is lost when validation fails.
-  function onSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const fd = new FormData(e.currentTarget);
-    startTransition(() => formAction(fd));
-  }
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">

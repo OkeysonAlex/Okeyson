@@ -27,7 +27,7 @@ export function GeneralForm({ currentTerm, currency }: { currentTerm: string; cu
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <Message state={state} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Current term" htmlFor="currentTerm" error={errors.currentTerm} hint="Fee status is worked out for this term">
+        <Field label="Current term" htmlFor="currentTerm" error={errors.currentTerm} hint="Fee status is worked out for this term. Changing it starts a new term: payments keep the term they were recorded under.">
           <input id="currentTerm" name="currentTerm" defaultValue={currentTerm} className={inputClass} />
         </Field>
         <Field label="Currency symbol" htmlFor="currency" error={errors.currency} hint="e.g. ₦, $, £, KSh">

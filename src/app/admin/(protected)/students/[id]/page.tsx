@@ -7,6 +7,7 @@ import { Card } from "@/components/ui";
 import { formatDate, fullName, genderLabel, toDateInput } from "@/lib/format";
 import { requireAdmin } from "@/server/auth";
 import { ageOn, feeStatus, formatMoney } from "@/server/domain";
+import { listTerms } from "@/server/ledger";
 import { getSettings, listItemTypes } from "@/server/settings";
 import { getStudent } from "@/server/students";
 import { type ItemRow, ItemsSection, type PaymentRow, PaymentsSection } from "./Ledger";
@@ -16,7 +17,7 @@ export const metadata: Metadata = { title: "Student" };
 export default async function StudentPage({ params }: PageProps<"/admin/students/[id]">) {
   await requireAdmin();
   const { id } = await params;
-  const [student, settings, itemTypes] = await Promise.all([getStudent(id), getSettings(), listItemTypes()]);
+  const [student, settings, itemTypes, terms] = await Promise.all([getStudent(id), getSettings(), listItemTypes(), listTerms()]);
   if (!student) notFound();
 
   const { currentTerm, currency } = settings;
@@ -113,7 +114,7 @@ export default async function StudentPage({ params }: PageProps<"/admin/students
       </Card>
 
       <Card title="Fee payments">
-        <PaymentsSection studentId={student.id} rows={payments} currentTerm={currentTerm} />
+        <PaymentsSection studentId={student.id} rows={payments} terms={terms} />
       </Card>
 
       <Card title="Items given">

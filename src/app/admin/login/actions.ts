@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { authenticate, getSession } from "@/server/auth";
+import { authenticate, getSession, sessionFor } from "@/server/auth";
 import { loginSchema } from "@/server/validation";
 
 export type LoginState = { message?: string };
@@ -14,7 +14,7 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   if (!admin) return { message: "Email or password is incorrect" };
 
   const session = await getSession();
-  session.adminId = admin.id;
+  Object.assign(session, await sessionFor(admin.id));
   await session.save();
   redirect("/admin");
 }

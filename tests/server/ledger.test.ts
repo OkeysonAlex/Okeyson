@@ -77,3 +77,22 @@ test("items: inactive types refused; record, edit and void", async () => {
   await expect(voidItem(item.id, "Returned")).rejects.toBeInstanceOf(ServiceError);
   await expect(updateItem(item.id, { ...given, itemTypeId: uniform.id })).rejects.toBeInstanceOf(ServiceError);
 });
+
+test("recording against a student that doesn't exist gives a clear error", async () => {
+  const { admin } = await enrolledStudent();
+  const uniform = await prisma.itemType.create({ data: { name: "Uniform" } });
+  await expect(recordPayment("missing", pay(100), admin.id)).rejects.toThrow(new ServiceError("Student not found"));
+  await expect(
+    recordItem("missing", { itemTypeId: uniform.id, quantity: 1, dateGiven: new Date() }, admin.id),
+  ).rejects.toThrow(new ServiceError("Student not found"));
+});
+
+test("term choices are the current term first, then terms already used, most recently used first", async () => {
+  const { listTerms } = await import("@/server/ledger");
+  const { studentId, admin } = await enrolledStudent();
+  expect(await listTerms()).toEqual([TERM]);
+  await recordPayment(studentId, pay(100, "2025/2026 Third Term"), admin.id);
+  await recordPayment(studentId, pay(100, "2025/2026 First Term"), admin.id);
+  await recordPayment(studentId, pay(100, TERM), admin.id);
+  expect(await listTerms()).toEqual([TERM, "2025/2026 First Term", "2025/2026 Third Term"]);
+});

@@ -5,6 +5,8 @@ import {
   hashPassword,
   listAdmins,
   loadActiveAdmin,
+  loadSessionAdmin,
+  sessionFor,
   resetAdminPassword,
   setAdminActive,
   verifyPassword,
@@ -54,4 +56,19 @@ test("reset password replaces the old one; list hides hashes", async () => {
   expect(await authenticate("a@school.test", "newpassword")).not.toBeNull();
   const [listed] = await listAdmins();
   expect(listed).not.toHaveProperty("passwordHash");
+});
+
+test("resetting a password ends that admin's existing sessions", async () => {
+  const a = await createAdmin({ name: "A", email: "a@school.test", password: "password1" });
+  const before = await sessionFor(a.id);
+  expect(await loadSessionAdmin(before)).not.toBeNull();
+  await resetAdminPassword(a.id, "newpassword");
+  expect(await loadSessionAdmin(before)).toBeNull();
+  expect(await loadSessionAdmin(await sessionFor(a.id))).not.toBeNull();
+});
+
+test("acting on an admin that no longer exists gives a clear error", async () => {
+  const me = await createAdmin({ name: "Me", email: "me@school.test", password: "password1" });
+  await expect(setAdminActive("missing", false, me.id)).rejects.toThrow(new ServiceError("Admin not found"));
+  await expect(resetAdminPassword("missing", "password1")).rejects.toThrow(new ServiceError("Admin not found"));
 });

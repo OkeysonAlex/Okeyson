@@ -4,7 +4,13 @@ import { ServiceError } from "./errors";
 import { getSettings } from "./settings";
 import type { ItemInput, PaymentInput } from "./validation";
 
-export function recordPayment(studentId: string, input: PaymentInput, adminId: string) {
+async function assertStudent(studentId: string) {
+  const s = await prisma.student.findUnique({ where: { id: studentId }, select: { id: true } });
+  if (!s) throw new ServiceError("Student not found");
+}
+
+export async function recordPayment(studentId: string, input: PaymentInput, adminId: string) {
+  await assertStudent(studentId);
   return prisma.feePayment.create({
     data: { ...input, note: input.note ?? null, studentId, recordedById: adminId },
   });
@@ -33,6 +39,7 @@ async function assertActiveItemType(itemTypeId: string) {
 }
 
 export async function recordItem(studentId: string, input: ItemInput, adminId: string) {
+  await assertStudent(studentId);
   await assertActiveItemType(input.itemTypeId);
   return prisma.itemIssued.create({
     data: { ...input, note: input.note ?? null, studentId, recordedById: adminId },
@@ -70,4 +77,15 @@ export async function studentFeeStatus(
     feePerTerm: student.class.feePerTerm,
     term: currentTerm,
   };
+}
+
+/** Terms to offer when recording a payment: the current term, then every term already used (most recent first). */
+export async function listTerms(): Promise<string[]> {
+  const { currentTerm } = await getSettings();
+  const used = await prisma.feePayment.groupBy({
+    by: ["term"],
+    _max: { createdAt: true },
+    orderBy: { _max: { createdAt: "desc" } },
+  });
+  return [currentTerm, ...used.map((u) => u.term).filter((t) => t !== currentTerm)];
 }

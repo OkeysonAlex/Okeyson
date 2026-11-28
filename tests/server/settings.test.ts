@@ -45,3 +45,8 @@ test("item types: duplicates refused, inactive hidden", async () => {
   expect(await listItemTypes()).toEqual([]);
   expect(await listItemTypes({ includeInactive: true })).toHaveLength(1);
 });
+
+test("editing a class or item type that no longer exists gives a clear error", async () => {
+  await expect(updateClass("missing", { name: "X", feePerTerm: 1, active: true })).rejects.toThrow(new ServiceError("Class not found"));
+  await expect(updateItemType("missing", { name: "X", active: true })).rejects.toThrow(new ServiceError("Item not found"));
+});

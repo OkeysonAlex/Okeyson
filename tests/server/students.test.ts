@@ -58,3 +58,18 @@ test("dashboard counts pending applications, students and unpaid students", asyn
   );
   expect(await getDashboardCounts()).toEqual({ pendingApplications: 1, students: 2, unpaidThisTerm: 1 });
 });
+
+test("updating a student that no longer exists gives a clear error", async () => {
+  const { cls } = await enrolledStudent();
+  const { ServiceError } = await import("@/server/errors");
+  await expect(
+    updateStudent("missing", {
+      firstName: "A",
+      lastName: "B",
+      dateOfBirth: new Date("2018-01-01T00:00:00Z"),
+      gender: "MALE",
+      classId: cls.id,
+      contacts: [{ name: "C", relationship: "D", phone: "08000000000" }],
+    }),
+  ).rejects.toThrow(new ServiceError("Student not found"));
+});

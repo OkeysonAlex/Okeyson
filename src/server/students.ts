@@ -55,6 +55,9 @@ export function getStudent(id: string) {
 
 export async function updateStudent(id: string, input: StudentUpdateInput): Promise<void> {
   const { contacts, ...fields } = input;
+  if (!(await prisma.student.findUnique({ where: { id }, select: { id: true } }))) {
+    throw new ServiceError("Student not found");
+  }
   const cls = await prisma.schoolClass.findUnique({ where: { id: input.classId } });
   if (!cls) throw new ServiceError("Choose a valid class");
   await prisma.$transaction([

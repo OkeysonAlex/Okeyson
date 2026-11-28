@@ -65,13 +65,19 @@ function VoidForm({ action, studentId, entryId, onClose }: { action: Action; stu
   );
 }
 
-function PaymentFields({ f, defaults, currentTerm }: { f: { errors: Record<string, string> }; defaults?: PaymentRow; currentTerm: string }) {
+function PaymentFields({ f, defaults, terms }: { f: { errors: Record<string, string> }; defaults?: PaymentRow; terms: string[] }) {
   const today = new Date().toISOString().slice(0, 10);
   const id = defaults ? `p-${defaults.id}` : "p-new";
   return (
     <div className="grid gap-3 sm:grid-cols-5">
       <Field label="Term" htmlFor={`${id}-term`} error={f.errors.term}>
-        <input id={`${id}-term`} name="term" defaultValue={defaults?.term ?? currentTerm} className={inputClass} />
+        <select id={`${id}-term`} name="term" defaultValue={defaults?.term ?? terms[0]} className={inputClass}>
+          {terms.map((t) => (
+            <option key={t} value={t}>
+              {t}
+            </option>
+          ))}
+        </select>
       </Field>
       <Field label="Amount" htmlFor={`${id}-amount`} error={f.errors.amount}>
         <input id={`${id}-amount`} name="amount" inputMode="decimal" defaultValue={defaults?.amountInput} placeholder="0.00" className={inputClass} />
@@ -89,14 +95,14 @@ function PaymentFields({ f, defaults, currentTerm }: { f: { errors: Record<strin
   );
 }
 
-function EditPaymentForm({ row, studentId, currentTerm, onClose }: { row: PaymentRow; studentId: string; currentTerm: string; onClose: () => void }) {
+function EditPaymentForm({ row, studentId, terms, onClose }: { row: PaymentRow; studentId: string; terms: string[]; onClose: () => void }) {
   const f = useEntryForm(editPayment, onClose);
   return (
     <form onSubmit={f.onSubmit} className="flex flex-col gap-3">
       <input type="hidden" name="studentId" value={studentId} />
       <input type="hidden" name="entryId" value={row.id} />
       {f.state.message && <Alert>{f.state.message}</Alert>}
-      <PaymentFields f={f} defaults={row} currentTerm={currentTerm} />
+      <PaymentFields f={f} defaults={row} terms={terms} />
       <div className="flex gap-2">
         <Button type="submit" disabled={f.pending}>
           Save
@@ -122,7 +128,7 @@ function RowActions({ onEdit, onVoid }: { onEdit: () => void; onVoid: () => void
   );
 }
 
-export function PaymentsSection({ studentId, rows, currentTerm }: { studentId: string; rows: PaymentRow[]; currentTerm: string }) {
+export function PaymentsSection({ studentId, rows, terms }: { studentId: string; rows: PaymentRow[]; terms: string[] }) {
   const { formRef, ...add } = useFormAction(addPayment, {});
   const [open, setOpen] = useState<{ id: string; mode: "edit" | "void" } | null>(null);
 
@@ -132,7 +138,7 @@ export function PaymentsSection({ studentId, rows, currentTerm }: { studentId: s
         <input type="hidden" name="studentId" value={studentId} />
         <p className="text-sm font-medium text-slate-700">Record a payment</p>
         {add.state.message && <Alert>{add.state.message}</Alert>}
-        <PaymentFields f={add} currentTerm={currentTerm} />
+        <PaymentFields f={add} terms={terms} />
         <div>
           <Button type="submit" disabled={add.pending}>
             {add.pending ? "Saving…" : "Add payment"}
@@ -161,7 +167,7 @@ export function PaymentsSection({ studentId, rows, currentTerm }: { studentId: s
                 open?.id === r.id && open.mode === "edit" ? (
                   <tr key={r.id}>
                     <td colSpan={7} className="py-3">
-                      <EditPaymentForm row={r} studentId={studentId} currentTerm={currentTerm} onClose={() => setOpen(null)} />
+                      <EditPaymentForm row={r} studentId={studentId} terms={terms} onClose={() => setOpen(null)} />
                     </td>
                   </tr>
                 ) : (

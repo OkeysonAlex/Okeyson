@@ -118,3 +118,15 @@ test("a deactivated admin is locked out on their next request", async ({ page, b
   await expect(staff).toHaveURL(/\/admin\/login/);
   await other.close();
 });
+
+test("a 6 MB birth certificate shows a field error and keeps what was typed", async ({ page }) => {
+  await page.goto("/apply");
+  await page.locator('input[name="firstName"]').fill("Big");
+  await page.locator('input[name="confirm"]').check();
+  const big = Buffer.alloc(6 * 1024 * 1024 + 1000);
+  Buffer.from("%PDF-1.4\n").copy(big);
+  await page.locator('input[name="birthCertificate"]').setInputFiles({ name: "scan.pdf", mimeType: "application/pdf", buffer: big });
+  await page.getByRole("button", { name: "Submit application" }).click();
+  await expect(page.getByText("File must be 5 MB or smaller")).toBeVisible();
+  await expect(page.locator('input[name="firstName"]')).toHaveValue("Big");
+});
