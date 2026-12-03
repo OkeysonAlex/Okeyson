@@ -37,13 +37,13 @@ test("payments move the status from unpaid to part-paid to paid, and voiding rev
   const second = await recordPayment(studentId, pay(3000), admin.id);
   expect((await studentFeeStatus(studentId)).status).toBe("PAID");
 
-  await voidPayment(second.id, "Cheque bounced");
+  await voidPayment(studentId, second.id, "Cheque bounced");
   expect((await studentFeeStatus(studentId)).status).toBe("PART_PAID");
   const voided = await prisma.feePayment.findUniqueOrThrow({ where: { id: second.id } });
   expect(voided.voidReason).toBe("Cheque bounced");
   expect(voided.voidedAt).not.toBeNull();
 
-  await expect(voidPayment(second.id, "again")).rejects.toThrow(new ServiceError("This payment is already voided"));
+  await expect(voidPayment(studentId, second.id, "again")).rejects.toThrow(new ServiceError("This payment is already voided"));
 });
 
 test("payments for other terms do not count toward the current term", async () => {
@@ -55,10 +55,10 @@ test("payments for other terms do not count toward the current term", async () =
 test("a voided payment cannot be edited; a live one can", async () => {
   const { studentId, admin } = await enrolledStudent({ feePerTerm: 5000 });
   const p = await recordPayment(studentId, pay(1000), admin.id);
-  await updatePayment(p.id, { ...pay(5000), receiptNumber: "R-2" });
+  await updatePayment(studentId, p.id, { ...pay(5000), receiptNumber: "R-2" });
   expect((await studentFeeStatus(studentId)).status).toBe("PAID");
-  await voidPayment(p.id, "Entered twice");
-  await expect(updatePayment(p.id, pay(1))).rejects.toBeInstanceOf(ServiceError);
+  await voidPayment(studentId, p.id, "Entered twice");
+  await expect(updatePayment(studentId, p.id, pay(1))).rejects.toBeInstanceOf(ServiceError);
 });
 
 test("items: inactive types refused; record, edit and void", async () => {
@@ -70,12 +70,32 @@ test("items: inactive types refused; record, edit and void", async () => {
   await expect(recordItem(studentId, { ...given, itemTypeId: old.id }, admin.id)).rejects.toBeInstanceOf(ServiceError);
 
   const item = await recordItem(studentId, { ...given, itemTypeId: uniform.id }, admin.id);
-  await updateItem(item.id, { ...given, itemTypeId: uniform.id, quantity: 3 });
+  await updateItem(studentId, item.id, { ...given, itemTypeId: uniform.id, quantity: 3 });
   expect((await prisma.itemIssued.findUniqueOrThrow({ where: { id: item.id } })).quantity).toBe(3);
 
-  await voidItem(item.id, "Returned");
-  await expect(voidItem(item.id, "Returned")).rejects.toBeInstanceOf(ServiceError);
-  await expect(updateItem(item.id, { ...given, itemTypeId: uniform.id })).rejects.toBeInstanceOf(ServiceError);
+  await voidItem(studentId, item.id, "Returned");
+  await expect(voidItem(studentId, item.id, "Returned")).rejects.toBeInstanceOf(ServiceError);
+  await expect(updateItem(studentId, item.id, { ...given, itemTypeId: uniform.id })).rejects.toBeInstanceOf(ServiceError);
+});
+
+test("a payment or item can only be edited or voided from the student it belongs to", async () => {
+  const { studentId, admin } = await enrolledStudent({ firstName: "Ada" });
+  const other = await enrolledStudent({ firstName: "Bayo" });
+  const uniform = await prisma.itemType.create({ data: { name: "Uniform" } });
+  const p = await recordPayment(studentId, pay(1000), admin.id);
+  const item = await recordItem(studentId, { itemTypeId: uniform.id, quantity: 1, dateGiven: new Date() }, admin.id);
+
+  const notFound = (msg: string) => new ServiceError(msg);
+  await expect(updatePayment(other.studentId, p.id, pay(9))).rejects.toThrow(notFound("Payment not found"));
+  await expect(voidPayment(other.studentId, p.id, "wrong student")).rejects.toThrow(notFound("Payment not found"));
+  await expect(
+    updateItem(other.studentId, item.id, { itemTypeId: uniform.id, quantity: 9, dateGiven: new Date() }),
+  ).rejects.toThrow(notFound("Item entry not found"));
+  await expect(voidItem(other.studentId, item.id, "wrong student")).rejects.toThrow(notFound("Item entry not found"));
+
+  expect((await prisma.feePayment.findUniqueOrThrow({ where: { id: p.id } })).amount).toBe(1000);
+  expect(await prisma.feePayment.count({ where: { voidedAt: { not: null } } })).toBe(0);
+  expect((await prisma.itemIssued.findUniqueOrThrow({ where: { id: item.id } })).quantity).toBe(1);
 });
 
 test("recording against a student that doesn't exist gives a clear error", async () => {

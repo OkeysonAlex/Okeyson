@@ -7,8 +7,9 @@ export function toDateInput(d: Date | string): string {
   return new Date(d).toISOString().slice(0, 10);
 }
 
-export function todayInput(): string {
-  return new Date().toISOString().slice(0, 10);
+/** The calendar date (YYYY-MM-DD) in the given time zone, e.g. the school's, not the server's UTC date. */
+export function todayIn(timeZone: string, now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 }
 
 export function fullName(p: { firstName: string; lastName: string; otherNames?: string | null }) {

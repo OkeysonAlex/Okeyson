@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { applicationSchema, paymentSchema } from "@/server/validation";
+import { applicationSchema, classSchema, paymentSchema } from "@/server/validation";
 
 const isoYearsAgo = (years: number, days = 0) => {
   const d = new Date();
@@ -66,5 +66,33 @@ describe("paymentSchema", () => {
   test("rejects a zero amount", () => {
     const r = paymentSchema.safeParse({ term: "T1", amount: "0", datePaid: "2026-11-01", receiptNumber: "R1" });
     expect(fieldErrors(r)).toHaveProperty("amount");
+  });
+});
+
+describe("dates and amounts", () => {
+  const payment = (o: Record<string, string>) =>
+    paymentSchema.safeParse({ term: "T1", amount: "100", datePaid: "2026-11-01", receiptNumber: "R1", ...o });
+
+  test.each(["2026-02-30", "2026-04-31", "2025-02-29", "2026-13-01", "2026-00-10"])("rejects the impossible date %s", (d) => {
+    expect(fieldErrors(payment({ datePaid: d }))).toEqual({ datePaid: "Enter a valid date paid" });
+  });
+
+  test("accepts 29 February in a leap year", () => {
+    expect(payment({ datePaid: "2028-02-29" }).success).toBe(true);
+  });
+
+  test("rejects an impossible date of birth", () => {
+    expect(fieldErrors(applicationSchema.safeParse({ ...validApplication(), dateOfBirth: "2019-02-30" }))).toEqual({
+      dateOfBirth: "Enter a valid date of birth",
+    });
+  });
+
+  test("caps amounts at 20,000,000.00", () => {
+    expect(payment({ amount: "20,000,000.00" }).success).toBe(true);
+    expect(fieldErrors(payment({ amount: "20,000,000.01" }))).toEqual({ amount: "Amount must be 20,000,000.00 or less" });
+    expect(fieldErrors(payment({ amount: "99999999999999999999" }))).toEqual({ amount: "Amount must be 20,000,000.00 or less" });
+    expect(fieldErrors(classSchema.safeParse({ name: "JSS 1", feePerTerm: "30000000" }))).toEqual({
+      feePerTerm: "Fee per term must be 20,000,000.00 or less",
+    });
   });
 });
