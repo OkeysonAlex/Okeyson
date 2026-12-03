@@ -37,11 +37,11 @@ export async function addPayment(_p: FormState, fd: FormData) {
 }
 
 export async function editPayment(_p: FormState, fd: FormData) {
-  return run(fd, paymentSchema, (d, c) => updatePayment(c.entryId, d));
+  return run(fd, paymentSchema, (d, c) => updatePayment(c.studentId, c.entryId, d));
 }
 
 export async function cancelPayment(_p: FormState, fd: FormData) {
-  return run(fd, voidSchema, (d, c) => voidPayment(c.entryId, d.reason));
+  return run(fd, voidSchema, (d, c) => voidPayment(c.studentId, c.entryId, d.reason));
 }
 
 export async function addItem(_p: FormState, fd: FormData) {
@@ -49,11 +49,11 @@ export async function addItem(_p: FormState, fd: FormData) {
 }
 
 export async function editItem(_p: FormState, fd: FormData) {
-  return run(fd, itemSchema, (d, c) => updateItem(c.entryId, d));
+  return run(fd, itemSchema, (d, c) => updateItem(c.studentId, c.entryId, d));
 }
 
 export async function cancelItem(_p: FormState, fd: FormData) {
-  return run(fd, voidSchema, (d, c) => voidItem(c.entryId, d.reason));
+  return run(fd, voidSchema, (d, c) => voidItem(c.studentId, c.entryId, d.reason));
 }
 
 export async function saveStudent(_p: FormState, fd: FormData): Promise<FormState> {

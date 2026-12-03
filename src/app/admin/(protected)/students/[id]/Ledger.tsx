@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { Alert, Button, Field, inputClass } from "@/components/ui";
 import { type FormState, useFormAction } from "@/components/useFormAction";
+import { todayIn } from "@/lib/format";
+import { SCHOOL_TIME_ZONE } from "@/lib/school";
 import { addItem, addPayment, cancelItem, cancelPayment, editItem, editPayment } from "./actions";
 
 type Action = (prev: FormState, fd: FormData) => Promise<FormState>;
@@ -66,7 +68,7 @@ function VoidForm({ action, studentId, entryId, onClose }: { action: Action; stu
 }
 
 function PaymentFields({ f, defaults, terms }: { f: { errors: Record<string, string> }; defaults?: PaymentRow; terms: string[] }) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIn(SCHOOL_TIME_ZONE);
   const id = defaults ? `p-${defaults.id}` : "p-new";
   return (
     <div className="grid gap-3 sm:grid-cols-5">
@@ -198,7 +200,7 @@ export function PaymentsSection({ studentId, rows, terms }: { studentId: string;
 }
 
 function ItemFields({ f, defaults, itemTypes }: { f: { errors: Record<string, string> }; defaults?: ItemRow; itemTypes: { id: string; name: string }[] }) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIn(SCHOOL_TIME_ZONE);
   const id = defaults ? `i-${defaults.id}` : "i-new";
   const options = defaults && !itemTypes.some((t) => t.id === defaults.itemTypeId)
     ? [{ id: defaults.itemTypeId, name: defaults.itemName }, ...itemTypes]

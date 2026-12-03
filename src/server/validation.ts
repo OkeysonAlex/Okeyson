@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ageOn, parseMoney } from "./domain";
+import { ageOn, formatMoney, parseMoney } from "./domain";
 
 const required = (label: string, max = 80) =>
   z
@@ -34,14 +34,27 @@ const dateString = (label: string) =>
   z
     .string({ error: `${label} is required` })
     .regex(/^\d{4}-\d{2}-\d{2}$/, `Enter a valid ${label.toLowerCase()}`)
-    .transform((s) => new Date(`${s}T00:00:00Z`))
-    .refine((d) => !Number.isNaN(d.getTime()), `Enter a valid ${label.toLowerCase()}`);
+    // JS rolls 2026-02-30 over to 2 March, so a real date must read back the same.
+    .refine((s) => isRealDate(s), `Enter a valid ${label.toLowerCase()}`)
+    .transform((s) => new Date(`${s}T00:00:00Z`));
+
+function isRealDate(s: string): boolean {
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+
+/** Amounts are stored as 32-bit integers in minor units; this cap keeps well inside that. */
+export const MAX_MONEY = 2_000_000_000;
 
 const money = (label: string, { positive }: { positive: boolean }) =>
   z.string({ error: `${label} is required` }).transform((s, ctx) => {
     const v = parseMoney(s);
     if (v === null) {
       ctx.addIssue({ code: "custom", message: `Enter a valid ${label.toLowerCase()}, e.g. 1,500.00` });
+      return z.NEVER;
+    }
+    if (v > MAX_MONEY) {
+      ctx.addIssue({ code: "custom", message: `${label} must be ${formatMoney(MAX_MONEY, "").trim()} or less` });
       return z.NEVER;
     }
     if (positive && v <= 0) {

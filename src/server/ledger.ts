@@ -16,20 +16,20 @@ export async function recordPayment(studentId: string, input: PaymentInput, admi
   });
 }
 
-async function livePayment(id: string) {
+async function livePayment(studentId: string, id: string) {
   const p = await prisma.feePayment.findUnique({ where: { id } });
-  if (!p) throw new ServiceError("Payment not found");
+  if (!p || p.studentId !== studentId) throw new ServiceError("Payment not found");
   if (p.voidedAt) throw new ServiceError("This payment is already voided");
   return p;
 }
 
-export async function updatePayment(id: string, input: PaymentInput) {
-  await livePayment(id);
+export async function updatePayment(studentId: string, id: string, input: PaymentInput) {
+  await livePayment(studentId, id);
   return prisma.feePayment.update({ where: { id }, data: { ...input, note: input.note ?? null } });
 }
 
-export async function voidPayment(id: string, reason: string) {
-  await livePayment(id);
+export async function voidPayment(studentId: string, id: string, reason: string) {
+  await livePayment(studentId, id);
   return prisma.feePayment.update({ where: { id }, data: { voidedAt: new Date(), voidReason: reason } });
 }
 
@@ -46,21 +46,21 @@ export async function recordItem(studentId: string, input: ItemInput, adminId: s
   });
 }
 
-async function liveItem(id: string) {
+async function liveItem(studentId: string, id: string) {
   const item = await prisma.itemIssued.findUnique({ where: { id } });
-  if (!item) throw new ServiceError("Item entry not found");
+  if (!item || item.studentId !== studentId) throw new ServiceError("Item entry not found");
   if (item.voidedAt) throw new ServiceError("This item entry is already voided");
   return item;
 }
 
-export async function updateItem(id: string, input: ItemInput) {
-  const item = await liveItem(id);
+export async function updateItem(studentId: string, id: string, input: ItemInput) {
+  const item = await liveItem(studentId, id);
   if (item.itemTypeId !== input.itemTypeId) await assertActiveItemType(input.itemTypeId);
   return prisma.itemIssued.update({ where: { id }, data: { ...input, note: input.note ?? null } });
 }
 
-export async function voidItem(id: string, reason: string) {
-  await liveItem(id);
+export async function voidItem(studentId: string, id: string, reason: string) {
+  await liveItem(studentId, id);
   return prisma.itemIssued.update({ where: { id }, data: { voidedAt: new Date(), voidReason: reason } });
 }
 
