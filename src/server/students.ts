@@ -10,14 +10,13 @@ export async function listStudents({ q, classId }: { q?: string; classId?: strin
   const students = await prisma.student.findMany({
     where: {
       ...(classId ? { classId } : {}),
-      // SQLite LIKE (used by `contains`) is case-insensitive for ASCII text.
       ...(term
         ? {
             OR: [
-              { firstName: { contains: term } },
-              { lastName: { contains: term } },
-              { otherNames: { contains: term } },
-              { admissionNumber: { contains: term } },
+              { firstName: { contains: term, mode: "insensitive" } },
+              { lastName: { contains: term, mode: "insensitive" } },
+              { otherNames: { contains: term, mode: "insensitive" } },
+              { admissionNumber: { contains: term, mode: "insensitive" } },
             ],
           }
         : {}),

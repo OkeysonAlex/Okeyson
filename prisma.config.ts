@@ -7,9 +7,12 @@ export default defineConfig({
     seed: "tsx prisma/seed.ts",
   },
   datasource: {
-    // `prisma generate` runs on every `npm install` (postinstall) and doesn't need a
-    // database, so fall back to the default path when DATABASE_URL isn't set, e.g. on a
-    // build server without a .env file. Commands that touch the database use this URL.
-    url: process.env.DATABASE_URL ?? "file:./prisma/dev.db",
+    // CLI commands (db push, seed) use the direct connection; Neon's pooled one can't
+    // run schema changes. `prisma generate` runs on every `npm install` and never
+    // connects, so a placeholder lets installs succeed where no URL is set.
+    url:
+      process.env.DATABASE_URL_UNPOOLED ??
+      process.env.DATABASE_URL ??
+      "postgresql://placeholder:placeholder@localhost:5432/placeholder",
   },
 });
